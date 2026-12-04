@@ -1,94 +1,309 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>Turf Wars</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SG Perspectives · SDL Feed</title>
+<style>
+:root{--bg:#0e0f13;--card:#1a1c23;--ink:#f3f4f7;--muted:#a3a9b7;--pri:#5b8cff;--acc:#ff7a3d;--ok:#2fcf7a;--bad:#ff5a5a;--line:#2c303b;--soft:#232733}
+@media (prefers-color-scheme:light){:root{--bg:#eef1f6;--card:#fff;--ink:#141821;--muted:#5d6575;--line:#dbe1ea;--soft:#f2f5fa;--pri:#2f63e0;--acc:#e8641f;--ok:#14955a;--bad:#d33}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-size:16px;line-height:1.45}
+.wrap{max-width:520px;margin:0 auto;padding:10px 12px 24px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.top b{font-size:.95rem;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{background:var(--soft);border:1px solid var(--line);border-radius:20px;padding:3px 10px;font-size:.82rem;font-weight:700;white-space:nowrap}
+.segs{display:flex;gap:3px;margin-bottom:10px}
+.segs i{flex:1;height:4px;border-radius:3px;background:var(--line)}
+.segs i.on{background:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px 18px;min-height:62vh;display:flex;flex-direction:column;animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.shake{animation:sh .35s}
+@keyframes sh{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.tag{font-size:.75rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);margin-bottom:6px}
+.emoji{font-size:3.4rem;line-height:1;margin:6px 0 10px}
+h2{margin:0 0 8px;font-size:1.35rem;line-height:1.25}
+p{margin:6px 0}
+.muted{color:var(--muted);font-size:.88rem}
+.grow{flex:1}
+button{font:inherit;cursor:pointer;border:none;border-radius:14px;padding:13px 16px;font-weight:700}
+button:focus-visible,textarea:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.next{width:100%;margin-top:14px;background:var(--pri);color:#fff;position:relative;overflow:hidden}
+.next.wait{background:var(--soft);color:var(--muted)}
+.next .fill{position:absolute;left:0;top:0;bottom:0;background:rgba(91,140,255,.35);width:0}
+.next span{position:relative}
+.opt{display:block;width:100%;text-align:left;margin:7px 0;background:var(--soft);color:var(--ink);border:2px solid var(--line);font-weight:600}
+.opt.right{border-color:var(--ok);background:rgba(47,207,122,.15)}
+.opt.wrong{border-color:var(--bad);background:rgba(255,90,90,.12)}
+.opt.picked{border-color:var(--pri);background:rgba(91,140,255,.15)}
+.fb{margin-top:8px;font-weight:700}
+.ok{color:var(--ok)}.no{color:var(--bad)}
+.post{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:12px;margin:8px 0}
+.who{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:1.4rem;background:var(--line)}
+.who small{display:block;color:var(--muted);font-size:.75rem}
+textarea{width:100%;min-height:96px;font:inherit;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-top:8px;resize:vertical}
+.meter{height:6px;background:var(--line);border-radius:4px;margin-top:6px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--bad);transition:width .2s,background .2s}
+.coach{font-size:.85rem;margin-top:6px}
+.box{background:var(--soft);border-left:4px solid var(--pri);border-radius:12px;padding:10px 12px;margin:8px 0}
+.prompt{font-family:ui-monospace,Consolas,monospace;font-size:.85rem;white-space:pre-wrap;word-break:break-word;user-select:text;-webkit-user-select:text}
+.small{padding:8px 12px;font-size:.85rem;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.reveal{border-left:4px solid var(--acc);background:var(--soft);border-radius:12px;padding:10px 12px;margin-top:10px;animation:in .3s}
+.range{width:100%;accent-color:var(--acc)}
+.check label{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
+.check input{width:20px;height:20px;margin-top:2px}
+.pick{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;margin:10px 0;padding:16px}
+.pick b{display:block;font-size:1.05rem}
+.pick small{color:var(--muted)}
+.toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:var(--ok);color:#fff;padding:9px 16px;border-radius:22px;font-weight:800;opacity:0;transition:opacity .25s;pointer-events:none;max-width:92%;text-align:center;z-index:9}
+.toast.show{opacity:1}.toast.warn{background:var(--bad)}
+a{color:var(--pri)}
+.sel{user-select:text;-webkit-user-select:text}
+.timer{font-variant-numeric:tabular-nums;font-weight:800}
+details summary{cursor:pointer;font-weight:700}
+</style>
 </head>
 <body>
-<div id="start" class="overlay show">
-  <div class="card center">
-    <div class="logo">👑</div>
-    <h1>TURF WARS</h1>
-    <p class="mu">Walk. Explore. Conquer.</p>
-    <input id="nameIn" placeholder="Commander name" maxlength="16" autocomplete="off">
-    <button id="btnStart" class="btn" type="button">📍 Start with GPS</button>
-    <button id="btnDemo" class="btn ghost" type="button">🧪 Demo mode (tap map to move)</button>
-    <button id="btnResume" class="btn ghost hidden" type="button">↩ Resume match</button>
-    <p class="mu small">⚠️ Look up while walking. Stay off roads and carparks.</p>
-  </div>
+<div class="wrap">
+  <div class="top"><b id="ttl">SG Perspectives · Unit 2</b><span class="pill" id="streak">🔥 0</span><span class="pill" id="xp">⭐ 0</span></div>
+  <div class="segs" id="segs"></div>
+  <main id="app" aria-live="polite"></main>
 </div>
-<header id="top">
-  <span>🍖 <b id="rFood">0</b></span>
-  <span>🪙 <b id="rGold">0</b></span>
-  <span>🚩 <b id="rZones">0</b></span>
-  <span>⏱ <b id="rTime">--:--</b></span>
-</header>
-<div id="score"><span class="b">🔵 <b id="sBlue">0</b></span><span class="vs">vs</span><span class="r"><b id="sRed">0</b> 🔴</span></div>
-<div id="map"></div>
-<button id="btnCenter" class="fab" type="button" aria-label="Recenter">◎</button>
-<div id="gpsInfo" class="pill">GPS: waiting…</div>
-<div id="toast" aria-live="polite"></div>
-<section id="zoneSheet" class="sheet" aria-label="Zone details">
-  <div class="grab"></div>
-  <div class="row between">
-    <div class="row gap"><span id="zIcon" class="zicon">⛏️</span>
-      <div><b id="zName">Zone</b> <span id="zBadge" class="badge">ENEMY</span>
-      <div id="zDist" class="mu small">--</div></div></div>
-    <button id="zClose" class="x" type="button" aria-label="Close">✕</button>
-  </div>
-  <div class="stats">
-    <div><span class="mu small">Garrison</span><b id="zGar">0</b></div>
-    <div><span class="mu small">Level</span><b id="zLvl">1</b></div>
-    <div><span class="mu small">Produces</span><b id="zProd">-</b></div>
-  </div>
-  <div id="zShield" class="mu small hidden"></div>
-  <div class="mu small" id="zHint">Choose troops to send</div>
-  <div id="zTroops" class="chips"></div>
-  <button id="zAction" class="btn" type="button">Attack</button>
-  <button id="zWithdraw" class="btn ghost hidden" type="button">↩ Withdraw troops to army</button>
-  <button id="zUpgrade" class="btn ghost hidden" type="button">Upgrade zone</button>
-</section>
-<section id="troopPanel" class="panel">
-  <div class="row between"><h2>Your army</h2><button class="x" data-close type="button" aria-label="Close">✕</button></div>
-  <div class="mu small">Train troops, then walk to a zone to attack.</div>
-  <div id="troopList"></div>
-  <div id="queueBox"></div>
-  <button id="btnKit" class="btn ghost hidden" type="button">🎁 Free respawn kit (5 Swordsmen)</button>
-</section>
-<section id="teamPanel" class="panel">
-  <div class="row between"><h2>Team & profile</h2><button class="x" data-close type="button" aria-label="Close">✕</button></div>
-  <div id="teamBox"></div>
-  <button id="btnEnd" class="btn ghost" type="button">End match now</button>
-</section>
-<div id="battle" class="overlay" aria-live="polite">
-  <div class="arena">
-    <div id="tag" class="tag"></div>
-    <div id="sideA" class="side"></div>
-    <div id="sideD" class="side"></div>
-  </div>
-  <div class="bars"><div class="bar"><i id="barA" style="background:#3D8BFF"></i></div><div class="bar"><i id="barD" style="background:#FF4D5E"></i></div></div>
-  <div id="result" class="result"></div>
-  <div id="report" class="report"></div>
-  <button id="btnSkip" class="btn ghost small" type="button">Skip</button>
-  <div id="flash" class="flash"></div>
-</div>
-<div id="endScreen" class="overlay">
-  <div class="card center">
-    <h1 id="endTitle">Match over</h1>
-    <div id="endStats"></div>
-    <button id="btnNew" class="btn" type="button">New match</button>
-  </div>
-</div>
-<nav id="nav">
-  <button type="button" data-tab="map" class="on">🗺️<span>Map</span></button>
-  <button type="button" data-tab="troops">⚔️<span>Troops</span></button>
-  <button type="button" data-tab="team">👥<span>Team</span></button>
-</nav>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="config.js"></script>
-<script src="app.js"></script>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* =========================================================
+   LECTURER SETTINGS – edit only this block
+   No passwords, API keys or student data here.
+   ========================================================= */
+const SETTINGS = {
+  due: "[date and time]",
+  helpChannel: "[Teams class channel name]",
+  helpTime: "[e.g. I will reply at 11:00 and 12:00]",
+  lp21: { assignment:"LP2.1 Conserve or Develop", poll:"[paste poll link]", video:"[paste CNA video link]", article1:"[paste ST Forum article link]", article2:"[paste CNA Commentary link]", readingList:"[paste reading list link]" },
+  lp22: { assignment:"LP2.2 Dover Forest Stakeholder", nextLesson:"[next lesson date]" },
+  lp23: { assignment:"LP2.3 Assignment Progress", brief:"[paste Assignment Brief link]", readingList:"[paste Reading List link]", template:"[paste Presentation Template link]", finalDue:"[final due date]" },
+  blockPaste: true   // stops students pasting into answer boxes (so they type their own thinking)
+};
+/* ========================================================= */
+const S=SETTINGS;
+const L=v=>/^https?:\/\//.test(v)?`<a href="${v}" target="_blank" rel="noopener">Open link ↗</a>`:`<b>${v}</b>`;
+const HINT="I am stuck on [step]. Here is what I have done so far: [paste]. Do not give me the answer. Give me one hint, then ask me what I would try next.";
+const AI=(skill,role)=>`I am an ITE student practising ${skill}. ${role}Do not do the task for me. Ask me one question at a time, wait for my answer, then give me one piece of feedback and one tip. Stop after 5 questions and tell me what to work on next.`;
+
+/* Card types: info · poll · quiz · reply · slider · mission · check · reflect · done
+   min = minutes (for the lecturer timing check). Total per lesson = 120. */
+const PKGS={
+lp21:{code:"LP2.1",title:"Should It Stay or Go?",assignment:S.lp21.assignment,attach:" and your poster",
+ outcome:"Recognise the struggle between choosing to conserve or develop a place, and consider multiple perspectives when justifying your choice.",
+ ai:AI("conservation vs development decisions in Singapore","Act as a URA officer who interviews me about the place I chose. "),
+ cards:[
+ {t:"info",min:2,emoji:"🎯",tag:"Today's goal",h:"By the end, you can…",x:"…recognise the struggle between conserving or developing a place, and consider multiple perspectives when you justify your choice.<br><br>⏱ 120 minutes · No skipping: each post unlocks after you read it."},
+ {t:"poll",min:3,emoji:"🏫",tag:"Hot take",h:"Your old secondary school is merging. It loses its name, logo, uniform and site.",q:"Your gut reaction?",o:["😡 Against it","🤷 Not sure","👍 For it"],
+  rev:["Someone FOR it might say: fewer students means combining is sensible, and the land can serve more people.","Fair. Most big decisions have two strong sides. Keep reading.","Someone AGAINST it might say: alumni lose part of their identity and memories."],why:"Why? One sentence, using “because”.",key:"p_gut",extra:`Also vote in the class poll: ${L(S.lp21.poll)}`},
+ {t:"info",min:2,emoji:"🏝️",tag:"Fact",h:"Singapore is small. Land is limited.",x:"If a place is <b>kept</b>, nothing new can be built there.<br>If a place is <b>built over</b>, something is lost: history, nature or memories."},
+ {t:"info",min:2,emoji:"⚖️",tag:"Key words",h:"3 words you need today",x:"<b>Conserve</b> = keep and protect.<br><b>Develop</b> = change or build for new needs.<br><b>Trade-off</b> = what you give up to get something else."},
+ {t:"quiz",min:1,emoji:"🧠",tag:"Quick check",q:"Keeping an old building means losing the chance to build new flats there. That loss is called a…",o:["Trade-off","Conservation","Merger"],a:0,f:"Every choice gives something up. That's the trade-off."},
+ {t:"info",min:2,emoji:"🚇",tag:"Real case",h:"Pioneer Primary School",x:"MOE considered merging it with Juying Primary for two reasons:<br>1️⃣ Enrolment kept falling in a mature estate.<br>2️⃣ The site was needed for the <b>Jurong Region Line (JRL)</b>."},
+ {t:"quiz",min:1,emoji:"🔍",tag:"Did you read it?",q:"Which TWO reasons did MOE give?",o:["Poor exam results and old buildings","Falling enrolment, and the site needed for the JRL","Too many students and no canteen"],a:1,f:"Falling enrolment + JRL alignment."},
+ {t:"reply",min:4,tag:"Comments",who:"👴",name:"Pioneer alumnus",note:"fictional comment",post:"Wah, they want to merge my primary school? Then my memories all gone lah. MRT can go somewhere else!",ask:"Reply to him. Agree or disagree, and give a reason. Show you understand his feelings.",mw:15,key:"r_alum"},
+ {t:"reply",min:4,tag:"Comments",who:"👩",name:"Parent in Jurong",note:"fictional comment",post:"Honestly, I need the JRL. I spend over an hour travelling every day. Kids can make new memories in the merged school.",ask:"Reply to her. What is she gaining? What is she ignoring?",mw:15,key:"r_parent"},
+ {t:"info",min:2,emoji:"💡",tag:"Worked example",h:"A strong answer looks like this",x:"“I am <b>against</b> the merger <b>because</b> alumni lose part of their identity. <b>But</b> parents and commuters gain from the JRL, so MOE could keep the school name and history in the merged school.”<br><br>✅ Choice ✅ Reason ✅ Other side"},
+ {t:"mission",min:18,emoji:"📋",tag:"Mission 1",h:"Pros and cons",steps:["Write 3 pros of the Pioneer merger.","Write 3 cons.","Decide: For or Against? Explain in 2 sentences."],mw:40,key:"m_proscons"},
+ {t:"mission",min:23,emoji:"📺",tag:"Mission 2",h:"What does the public think?",steps:[`Watch the CNA video: ${L(S.lp21.video)}`,`Read Article 1 (Year 3 poly student): ${L(S.lp21.article1)}`,`Read Article 2 (parent of three children): ${L(S.lp21.article2)}`,"For EACH source, write 1 sentence: what does this person feel, and why?"],mw:40,key:"m_public"},
+ {t:"slider",min:3,emoji:"👥",tag:"Impact meter",h:"Who loses the most in a merger?",items:["Students","Parents","Alumni","Staff"],why:"Explain your highest score in 1–2 sentences.",key:"s_impact"},
+ {t:"poll",min:1,emoji:"🗺️",tag:"Choose your case",h:"You are now a URA officer. Pick ONE place to investigate.",q:"Your place:",o:["Bukit Brown","38 Oxley Road","Rochor Centre","Golden Mile Complex","Central Nature Reserve (Cross Island Line)","Kranji Woodlands"],key:"p_place"},
+ {t:"mission",min:30,emoji:"🕵️",tag:"Mission 3",h:"Investigate your place",steps:[`Use the reading list: ${L(S.lp21.readingList)}`,"(a) Trade-off if we conserve? If we develop?","(b) What do the public feel about each option?","(c) Keep or Go? Why?","Make a one-page poster (Word, PowerPoint or Canva). Upload it at the end.","Then type your (a), (b), (c) answers here."],mw:60,key:"m_case",ai:true},
+ {t:"check",min:14,tag:"Check yourself",task:"Write 80–120 words on your place. Keep or Go? Main reason? Name two groups who would disagree, and why each feels that way.",good:["Clear choice: Keep or Go","Names the trade-off: what is gained and lost","Two different perspectives, with reasons","Shows the decision is difficult, not one-sided","My own words"],mw:80,key:"c"},
+ {t:"reflect",min:3,q:["Which perspective was easiest to understand? Which was hardest?","Did your view on your own school merger change? Why or why not?"]},
+ {t:"done",min:5}
+]},
+lp22:{code:"LP2.2",title:"Dover Forest: Whose Side Are You On?",assignment:S.lp22.assignment,attach:", your slides (and recording, if any)",
+ extra:`Present your slides (7–8 min) on <b>${S.lp22.nextLesson}</b>. Your lecturer plays the government.`,
+ outcome:"Recognise the struggle between choosing to conserve or develop Dover Forest, and consider multiple perspectives when justifying your stakeholder's choice.",
+ ai:AI("presenting a stakeholder view on Dover Forest","Act as the government (URA) listening to me as [my stakeholder]. Ask tough but fair questions about my stance and alternatives. "),
+ cards:[
+ {t:"info",min:2,emoji:"🎯",tag:"Today's goal",h:"By the end, you can…",x:"…recognise the struggle between conserving or developing Dover Forest, and justify ONE stakeholder's choice while considering others.<br><br>⏱ 120 minutes."},
+ {t:"poll",min:2,emoji:"🌳",tag:"Hot take",h:"A forest near your home will be cleared for new flats.",q:"Your gut reaction?",o:["🌳 Keep the forest","🤷 Depends","🏠 Build the flats"],rev:["Someone on the other side might say: young couples are waiting for homes.","Good instinct. It depends on WHO you ask. That's today's lesson.","Someone on the other side might say: once the forest is gone, it cannot come back."],why:"Why? One sentence, using “because”.",key:"p_gut"},
+ {t:"info",min:2,emoji:"📜",tag:"The facts",h:"Dover Forest",x:"Under the <b>URA 2014 plan</b>, it was zoned <b>Residential</b>.<br>In <b>October 2020</b>, the government announced it would be used for housing."},
+ {t:"info",min:2,emoji:"📣",tag:"The reaction",h:"Not everyone agreed",x:"Nature groups, Dover residents and a Member of Parliament wanted to keep the forest.<br><br>The government said land set aside by earlier generations must now meet Singaporeans' <b>housing needs</b>."},
+ {t:"quiz",min:1,emoji:"🔍",tag:"Did you read it?",q:"In the URA 2014 plan, Dover Forest was zoned as…",o:["Nature reserve","Residential","Industrial"],a:1,f:"Residential: meant for housing."},
+ {t:"reply",min:4,tag:"Comments",who:"🧑‍🤝‍🧑",name:"Newly married couple",note:"fictional comment",post:"We've been waiting for a BTO for so long. Trees are nice, but we need a home to start our family.",ask:"Reply. What would a nature group say back to them? Be respectful.",mw:15,key:"r_couple"},
+ {t:"reply",min:4,tag:"Comments",who:"🦜",name:"Nature lover",note:"fictional comment",post:"This forest is one of the last pieces of nature in the area. Once it's gone, it's gone forever.",ask:"Reply. What would the government say? Is there a middle path?",mw:15,key:"r_nature"},
+ {t:"info",min:3,emoji:"💡",tag:"Worked example",h:"Residents living in Dover",x:"<b>Affected?</b> Less greenery, construction noise. New flats may bring amenities.<br><b>Stance:</b> Support housing, but keep part of the forest.<br><b>Alternatives:</b> (a) Build on part, keep the rest as a park: feasible. (b) Redevelop older sites: slower.<br>✅ Reasons ✅ Feasibility tested"},
+ {t:"poll",min:2,emoji:"🎭",tag:"Choose your role",h:"Pick ONE stakeholder (not Residents: that was the example).",q:"I am…",o:["Nature Society Singapore","Newly married couples wanting more flats","MP wanting to preserve Dover Forest","Housing developers","Younger generation"],why:"Why did you choose this role?",key:"p_role"},
+ {t:"mission",min:22,emoji:"📰",tag:"Mission 1",h:"Find your evidence",steps:["Find TWO articles that support your stakeholder (CNA, The Straits Times, TODAY, government sites).","For each: title, link, one key point in your own words."],mw:40,key:"m_research"},
+ {t:"mission",min:22,emoji:"❓",tag:"Mission 2",h:"Answer as your stakeholder",steps:["How has the decision affected your group?","What is your stance? Why?","Give 2 alternatives. Is each feasible? Why?"],mw:60,key:"m_guide"},
+ {t:"mission",min:25,emoji:"🖥️",tag:"Mission 3",h:"Build your slides",steps:["4–5 PowerPoint slides: Who we are · How we're affected · Our stance · 2 alternatives · Sources.","Short points only. Goal: convince the government.","Type your slide titles + main point for each here. Upload the slides at the end."],mw:40,key:"m_slides"},
+ {t:"mission",min:9,emoji:"🤖",tag:"Mission 4",h:"Face the government",steps:["Copy the AI prompt below into Copilot. Replace [my stakeholder].","Answer its questions.","Write the ONE piece of feedback you'll use."],mw:15,key:"m_ai",ai:true},
+ {t:"check",min:12,tag:"Check yourself",task:"Speak to the government as your stakeholder (120–150 words). Stance, one impact, one feasible alternative, and one sentence on how ANOTHER stakeholder might disagree.",good:["I spoke as the stakeholder (“We, the…”)","Clear stance with a reason","One real impact on my group","A feasible alternative, with why","Another stakeholder's view"],mw:100,key:"c"},
+ {t:"reflect",min:3,q:["What was easiest about thinking as your stakeholder? What was hardest?","Which other stakeholder's view made you think again? Why?"]},
+ {t:"done",min:5}
+]},
+lp23:{code:"LP2.3",title:"Think It Through: Assignment Sprint",assignment:S.lp23.assignment,attach:" and your group draft",
+ extra:`Final assignment due: <b>${S.lp23.finalDue}</b>.`,
+ outcome:"Consider multiple perspectives on your topic, and apply critical thinking to complete your graded assignment.",
+ ai:AI("critical thinking about my assignment topic","Act as a critical friend. Challenge my group's judgement with questions like 'What evidence supports this?' and 'Who would disagree?'. "),
+ cards:[
+ {t:"info",min:2,emoji:"🎯",tag:"Today's goal",h:"By the end, you can…",x:`…consider multiple perspectives on your topic and apply critical thinking to your graded assignment.<br><br>Open now: Brief ${L(S.lp23.brief)} · Reading list ${L(S.lp23.readingList)} · Template ${L(S.lp23.template)}`},
+ {t:"info",min:2,emoji:"🧠",tag:"Critical thinking",h:"Don't accept the first answer. Ask:",x:"1️⃣ Who says this?<br>2️⃣ What is their reason?<br>3️⃣ Who disagrees?<br>4️⃣ What is the evidence?"},
+ {t:"quiz",min:1,emoji:"🕵️",tag:"Spot the critical thinker",q:"You find one article saying “Dover Forest must be kept”. What's the BEST next move?",o:["Copy it into the slides","Find who disagrees and what evidence each side has","Ask a friend which side is correct"],a:1,f:"Look for the other side and the evidence."},
+ {t:"reply",min:4,tag:"Comments",who:"🙋",name:"Classmate",note:"fictional comment",post:"I found one article that agrees with our group. Done, right? Let's just use that.",ask:"Reply. Use the 4 questions to explain what is missing.",mw:20,key:"r_mate"},
+ {t:"info",min:3,emoji:"💡",tag:"Worked example",h:"Claim: “Dover Forest should be kept.”",x:"<b>Who?</b> Nature groups, some residents.<br><b>Reason:</b> one of the last pieces of nature; people value greenery.<br><b>Who disagrees?</b> Couples needing flats; the government (housing needs).<br><b>Evidence:</b> news reports, official statements.<br><b>Judgement:</b> meet housing needs while keeping some green space."},
+ {t:"mission",min:10,emoji:"👥",tag:"Mission 1",h:"Group check-in (Teams chat)",steps:["Confirm your topic.","Give roles: Writer, Researcher, Time-keeper (+ Devil's advocate).","List what is done and what is missing. Type it here."],mw:25,key:"m_check"},
+ {t:"mission",min:33,emoji:"📚",tag:"Mission 2",h:"Research",steps:["At least THREE sources, with at least one per side.","For each: title, link, who is speaking, one key point in your own words."],mw:60,key:"m_research"},
+ {t:"mission",min:28,emoji:"⚖️",tag:"Mission 3",h:"Think critically",steps:["For TWO perspectives: Claim · Who · Reason · Who disagrees · Evidence.","Write your group's judgement."],mw:60,key:"m_think",ai:true},
+ {t:"mission",min:17,emoji:"📝",tag:"Mission 4",h:"Draft",steps:["Put your work into the Presentation Template.","Check each part against the Assignment Criteria.","Type what is done and what is still missing."],mw:20,key:"m_draft"},
+ {t:"check",min:12,tag:"Check yourself",task:"On your own (100–150 words): your group's judgement, two perspectives with one piece of evidence each, and one question your group still needs to answer.",good:["A clear judgement","Two perspectives, shown fairly","Evidence from a named source for each","A sensible next question","My own words"],mw:80,key:"c"},
+ {t:"reflect",min:3,q:["What did your group do well when sharing roles and views?","What will you do differently next session?"]},
+ {t:"done",min:5}
+]}
+};
+/* ---------- state ---------- */
+const KEY="sgp_feed_v5";let st=(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}})();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const P=()=>st[st.cur]||(st[st.cur]={i:0,xp:0,streak:0,ans:{},done:{}});
+const app=document.getElementById("app");let tick=null;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const strip=h=>h.replace(/<[^>]+>/g," ");
+function toast(m,warn){const t=document.getElementById("toast");t.textContent=m;t.className="toast show"+(warn?" warn":"");clearTimeout(toast.t);toast.t=setTimeout(()=>t.className="toast",2400)}
+function xp(key,n){const p=P();if(p.done[key])return;p.done[key]=1;p.xp+=n;save();toast(`+${n} XP`);hud()}
+function hud(){const p=st.cur?P():null;document.getElementById("xp").textContent="⭐ "+(p?p.xp:0);document.getElementById("streak").textContent="🔥 "+(p?p.streak:0);
+ const sg=document.getElementById("segs");if(!p){sg.innerHTML="";document.getElementById("ttl").textContent="SG Perspectives · Unit 2";return}
+ const c=PKGS[st.cur].cards;document.getElementById("ttl").textContent=PKGS[st.cur].code+" · "+PKGS[st.cur].title;
+ sg.innerHTML=c.map((_,k)=>`<i class="${k<=p.i?"on":""}"></i>`).join("")}
+/* ---------- answer quality coach (stops random typing) ---------- */
+const REASON=/\b(because|so|but|therefore|since|however|although|as a result|if|while|whereas)\b/i;
+function quality(t,mw){
+ const w=(t.toLowerCase().match(/[a-z']+/g)||[]);const n=w.length;const uniq=new Set(w).size;
+ const issues=[];
+ if(n<mw)issues.push(`${mw-n} more word${mw-n>1?"s":""}`);
+ if(/(.)\1{3,}/.test(t)||/\b(\w+)\b(\s+\1\b){2,}/i.test(t))issues.push("no repeated letters or words");
+ if(n>=6&&uniq/n<0.5)issues.push("use more different words");
+ if(n>=6&&w.filter(x=>!/[aeiouy]/.test(x)&&x.length>3).length>n*0.25)issues.push("write real words");
+ if(mw>=15&&!REASON.test(t))issues.push("give a reason (because / but / so)");
+ const pct=Math.min(100,Math.round(n/mw*100));
+ return{ok:!issues.length,issues,pct,n};
+}
+function wireText(ta,mw,meter,coach,onState){
+ const up=()=>{const q=quality(ta.value,mw);meter.style.width=q.pct+"%";meter.style.background=q.ok?"var(--ok)":q.pct>60?"var(--acc)":"var(--bad)";
+  coach.className="coach "+(q.ok?"ok":"no");coach.textContent=q.ok?`✅ ${q.n} words. Strong enough to post.`:`✍️ Still need: ${q.issues.join(" · ")}`;onState(q.ok)};
+ ta.addEventListener("input",()=>{P().ans[ta.dataset.k]=ta.value;save();up()});
+ if(S.blockPaste)ta.addEventListener("paste",e=>{e.preventDefault();toast("Type your own thinking. Pasting is off.",true)});
+ up();return()=>quality(ta.value,mw);
+}
+function txt(k,ph){return `<textarea data-k="${k}" placeholder="${esc(ph||"Type here…")}">${esc(P().ans[k]||"")}</textarea><div class="meter"><i></i></div><div class="coach"></div>`}
+/* ---------- copy helpers ---------- */
+function fbCopy(t){try{const a=document.createElement("textarea");a.value=t;a.style.position="absolute";a.style.left="-9999px";document.body.appendChild(a);a.select();const ok=document.execCommand("copy");a.remove();return ok}catch(e){return false}}
+function selEl(el){try{const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r)}catch(e){}}
+function copyT(t,el,msg){const ok=()=>toast(msg||"Copied!"),no=()=>{if(fbCopy(t))ok();else{el&&selEl(el);toast("Selected. Long-press → Copy.")}};try{navigator.clipboard&&isSecureContext?navigator.clipboard.writeText(t).then(ok).catch(no):no()}catch(e){no()}}
+const promptBox=(title,t)=>`<div class="box"><b>${title}</b><div class="prompt">${esc(t)}</div><div class="row"><button type="button" class="small cp" data-t="${esc(t)}">📋 Copy</button></div></div>`;
+function bindCp(){app.querySelectorAll(".cp").forEach(b=>b.addEventListener("click",()=>copyT(b.dataset.t,b.closest(".box").querySelector(".prompt"),"Copied! Paste into Copilot.")))}
+const stuck=()=>`<details class="box"><summary>😕 Stuck?</summary><ol><li>Re-read the worked example post.</li><li>Do just the first step. Write anything, then improve it.</li><li>Ask Copilot for a hint (not the answer):</li></ol>${promptBox("Hint prompt",HINT)}<p class="muted">Still stuck? Post in ${S.helpChannel}. ${S.helpTime}</p></details>`;
+/* ---------- next button with read-lock ---------- */
+function nextBtn(label){return `<button type="button" class="next wait" id="nx"><span class="fill" id="fl"></span><span id="nl">${label||"Next"}</span></button>`}
+function gate({readSecs=0,cond=()=>true,why=()=>"finish this post first",onGo=()=>{}}){
+ const b=document.getElementById("nx"),fl=document.getElementById("fl"),nl=document.getElementById("nl"),base=nl.textContent;let left=readSecs;clearInterval(tick);
+ const ready=()=>left<=0&&cond();
+ const paint=()=>{const r=ready();b.className="next"+(r?"":" wait");fl.style.width=readSecs?Math.round((1-Math.max(left,0)/readSecs)*100)+"%":"0";nl.textContent=r?base+" →":left>0?`Reading… ${left}s`:"🔒 "+base};
+ if(readSecs)tick=setInterval(()=>{left--;paint();if(left<=0)clearInterval(tick)},1000);
+ b.addEventListener("click",()=>{if(!ready()){const c=document.querySelector(".card");c.classList.remove("shake");void c.offsetWidth;c.classList.add("shake");toast(left>0?"Slow down 👀 Read it first.":"To continue: "+why(),true);return}
+  onGo();const p=P();p.i++;save();render();scrollTo(0,0)});
+ paint();return paint;
+}
+const readTime=h=>Math.min(14,Math.max(4,Math.round(strip(h).split(/\s+/).length/3.5)));
+/* ---------- render ---------- */
+function home(){clearInterval(tick);st.cur=null;save();hud();
+ app.innerHTML=`<div class="card" style="min-height:auto"><div class="emoji">📱</div><h2>Your SDL feed</h2><p>Your lecturer is away. Scroll through posts, vote, reply and complete missions.</p><p class="muted">Posts unlock after you read them. Replies need real thinking. No names, NRIC or phone numbers anywhere.</p></div>
+ ${Object.keys(PKGS).map(k=>{const d=PKGS[k],p=st[k];return `<button type="button" class="pick" data-k="${k}"><b>${d.code} · ${d.title}</b><small>120 min · ${p?Math.round(p.i/(d.cards.length-1)*100)+"% · ⭐ "+p.xp:"Not started"}</small></button>`}).join("")}`;
+ app.querySelectorAll(".pick").forEach(b=>b.addEventListener("click",()=>{st.cur=b.dataset.k;save();render()}));}
+function back(){return `<div class="row" style="justify-content:space-between"><button type="button" class="small" id="bk">← Back</button><button type="button" class="small" id="hm">🏠 Lessons</button></div>`}
+function bindBack(){document.getElementById("bk").addEventListener("click",()=>{const p=P();if(p.i>0){p.i--;save();render()}else home()});document.getElementById("hm").addEventListener("click",home)}
+function render(){
+ if(!st.cur)return home();clearInterval(tick);hud();
+ const d=PKGS[st.cur],p=P(),c=d.cards[p.i],k="c"+p.i;let h="";
+ const wrap=inner=>`<div class="card">${inner}</div>${back()}`;
+ if(c.t==="info"){
+  app.innerHTML=wrap(`<div class="tag">${c.tag}</div><div class="emoji">${c.emoji}</div><h2>${c.h}</h2><p>${c.x}</p><div class="grow"></div>${nextBtn()}`);bindBack();
+  gate({readSecs:p.done[k]?0:readTime(c.h+c.x),onGo:()=>xp(k,3)});
+ } else if(c.t==="quiz"){
+  const order=(p.ans[k+"_o"]||(p.ans[k+"_o"]=c.o.map((_,i)=>i).sort(()=>Math.random()-.5)));save();
+  app.innerHTML=wrap(`<div class="tag">${c.tag}</div><div class="emoji">${c.emoji}</div><h2>${c.q}</h2>${order.map(i=>`<button type="button" class="opt" data-o="${i}">${c.o[i]}</button>`).join("")}<div class="fb" id="fb"></div><div class="grow"></div>${nextBtn()}`);bindBack();
+  let tries=0;const paint=gate({cond:()=>p.ans[k]===c.a,why:()=>"get the right answer"});
+  if(p.ans[k]===c.a){app.querySelector(`.opt[data-o="${c.a}"]`).classList.add("right");document.getElementById("fb").innerHTML=`<span class="ok">✅ ${c.f}</span>`}
+  app.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>{if(p.ans[k]===c.a)return;const o=+b.dataset.o,fb=document.getElementById("fb");tries++;
+   if(o===c.a){b.classList.add("right");p.ans[k]=o;if(tries===1){p.streak++;xp(k,10)}else xp(k,4);fb.innerHTML=`<span class="ok">✅ ${c.f}</span>`}
+   else{b.classList.add("wrong");b.disabled=true;p.streak=0;fb.innerHTML=`<span class="no">❌ Not quite. Think again, then try.</span>`}
+   save();hud();paint()}));
+ } else if(c.t==="poll"){
+  app.innerHTML=wrap(`<div class="tag">${c.tag}</div><div class="emoji">${c.emoji||"🗳️"}</div><h2>${c.h}</h2><p class="muted">${c.q}</p>${c.o.map((o,i)=>`<button type="button" class="opt" data-o="${i}">${o}</button>`).join("")}<div id="rv"></div>${c.extra?`<p class="muted">${c.extra}</p>`:""}<div class="grow"></div>${nextBtn()}`);bindBack();
+  let check=()=>true;const paint=gate({cond:()=>p.ans[k]!==undefined&&check().ok!==false,why:()=>p.ans[k]===undefined?"pick an option":"write a real reason ("+check().issues.join(", ")+")",onGo:()=>xp(k,5)});
+  const show=()=>{app.querySelectorAll(".opt").forEach(b=>b.classList.toggle("picked",+b.dataset.o===p.ans[k]));const rv=document.getElementById("rv");
+   rv.innerHTML=(c.rev?`<div class="reveal">🔄 <b>The other side:</b> ${c.rev[p.ans[k]]}</div>`:"")+(c.why?`<p style="margin-top:10px"><b>${c.why}</b></p>${txt(k+"_why")}`:"");
+   if(c.why){const ta=rv.querySelector("textarea");check=wireText(ta,8,rv.querySelector(".meter i"),rv.querySelector(".coach"),paint)}paint()};
+  app.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>{p.ans[k]=+b.dataset.o;p.ans[k+"_label"]=c.o[+b.dataset.o];save();show()}));
+  if(p.ans[k]!==undefined)show();
+ } else if(c.t==="reply"){
+  app.innerHTML=wrap(`<div class="tag">${c.tag}</div><div class="post"><div class="who"><div class="av">${c.who}</div><div><b>${c.name}</b><small>${c.note}</small></div></div><p>${c.post}</p><div class="muted">❤️ 💬 ↗</div></div><p><b>${c.ask}</b></p>${txt(c.key,"Write your reply…")}<div class="grow"></div>${nextBtn("Post reply")}`);bindBack();
+  let check;const paint=gate({cond:()=>check&&check().ok,why:()=>check().issues.join(" · "),onGo:()=>xp(k,10)});
+  check=wireText(app.querySelector("textarea"),c.mw,app.querySelector(".meter i"),app.querySelector(".coach"),paint);paint();
+ } else if(c.t==="slider"){
+  const v=p.ans[c.key]||(p.ans[c.key]={});
+  app.innerHTML=wrap(`<div class="tag">${c.tag}</div><div class="emoji">${c.emoji}</div><h2>${c.h}</h2><p class="muted">Slide: 0 = not affected · 10 = loses the most</p>${c.items.map((it,i)=>`<label style="display:block;margin-top:8px"><b>${it}</b>: <span id="sv${i}">${v[it]??5}</span><input class="range" type="range" min="0" max="10" value="${v[it]??5}" data-it="${it}" data-i="${i}"></label>`).join("")}<p style="margin-top:10px"><b>${c.why}</b></p>${txt(c.key+"_why")}<div class="grow"></div>${nextBtn()}`);bindBack();
+  let check;const paint=gate({cond:()=>Object.keys(v).length>=2&&check&&check().ok,why:()=>Object.keys(v).length<2?"move at least 2 sliders":check().issues.join(" · "),onGo:()=>xp(k,8)});
+  app.querySelectorAll(".range").forEach(r=>r.addEventListener("input",()=>{v[r.dataset.it]=+r.value;document.getElementById("sv"+r.dataset.i).textContent=r.value;save();paint()}));
+  check=wireText(app.querySelector("textarea"),12,app.querySelector(".meter i"),app.querySelector(".coach"),paint);paint();
+ } else if(c.t==="mission"){
+  const ck=p.ans[c.key+"_ck"]||(p.ans[c.key+"_ck"]={});
+  app.innerHTML=wrap(`<div class="tag">${c.tag} · ⏱ ${c.min} min</div><div class="emoji">${c.emoji}</div><h2>${c.h}</h2>
+   <div class="row" style="align-items:center"><button type="button" class="small" id="ts">▶ Timer</button><span class="timer" id="tv">${c.min}:00</span></div>
+   <div class="check">${c.steps.map((s,i)=>`<label><input type="checkbox" data-i="${i}" ${ck[i]?"checked":""}><span>${s}</span></label>`).join("")}</div>
+   <p><b>Your work:</b></p>${txt(c.key,"Type your answers here…")}
+   ${c.ai?promptBox("🤖 AI practice partner (copy into Copilot)",d.ai)+`<p class="muted">No personal info. You do the thinking.</p>`:""}${stuck()}<div class="grow"></div>${nextBtn("Mission done")}`);bindBack();bindCp();
+  let check;const paint=gate({cond:()=>c.steps.every((_,i)=>ck[i])&&check&&check().ok,why:()=>!c.steps.every((_,i)=>ck[i])?"tick every step":check().issues.join(" · "),onGo:()=>xp(k,25)});
+  app.querySelectorAll(".check input").forEach(b=>b.addEventListener("change",()=>{ck[b.dataset.i]=b.checked;save();paint()}));
+  check=wireText(app.querySelector("textarea"),c.mw,app.querySelector(".meter i"),app.querySelector(".coach"),paint);
+  let left=c.min*60,run=null;const tb=document.getElementById("ts"),tv=document.getElementById("tv");
+  tb.addEventListener("click",()=>{if(run){clearInterval(run);run=null;tb.textContent="▶ Resume";return}tb.textContent="⏸ Pause";run=setInterval(()=>{left=Math.max(0,left-1);tv.textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`;if(!left){clearInterval(run);run=null;tb.textContent="⏰ Time's up";toast("⏰ Time's up! Wrap up and move on.")}},1000);tick=run});
+  paint();
+ } else if(c.t==="check"){
+  const g=p.ans.c_g||(p.ans.c_g={});
+  app.innerHTML=wrap(`<div class="tag">✅ ${c.tag} · ⏱ ${c.min} min</div><h2>Final challenge</h2><p>${c.task}</p>${txt(c.key)}<p style="margin-top:10px"><b>Tick what your answer really does:</b></p><div class="check">${c.good.map((x,i)=>`<label><input type="checkbox" data-i="${i}" ${g[i]?"checked":""}><span>${x}</span></label>`).join("")}</div>${stuck()}<div class="grow"></div>${nextBtn()}`);bindBack();bindCp();
+  let check;const n=()=>c.good.filter((_,i)=>g[i]).length;
+  const paint=gate({cond:()=>check&&check().ok&&n()>=c.good.length-1,why:()=>!check().ok?check().issues.join(" · "):`tick at least ${c.good.length-1} of ${c.good.length}, and improve your answer for the rest`,onGo:()=>xp(k,40)});
+  app.querySelectorAll(".check input").forEach(b=>b.addEventListener("change",()=>{g[b.dataset.i]=b.checked;save();paint()}));
+  check=wireText(app.querySelector("textarea"),c.mw,app.querySelector(".meter i"),app.querySelector(".coach"),paint);paint();
+ } else if(c.t==="reflect"){
+  app.innerHTML=wrap(`<div class="tag">🪞 Reflect · ⏱ ${c.min} min</div>${c.q.map((q,i)=>`<p><b>${i+1}. ${q}</b></p>${txt("ref"+i)}`).join("")}<div class="grow"></div>${nextBtn("Finish")}`);bindBack();
+  const checks=[];const paint=gate({cond:()=>checks.length&&checks.every(f=>f().ok),why:()=>"answer both questions properly",onGo:()=>xp(k,10)});
+  app.querySelectorAll("textarea").forEach(t=>{const box=t.nextElementSibling;checks.push(wireText(t,10,box.querySelector("i"),box.nextElementSibling,paint))});paint();
+ } else {
+  const badge=p.xp>=250?"🏆 Policy Thinker":p.xp>=170?"🥈 Perspective Seeker":"🥉 Getting Started";
+  app.innerHTML=`<div class="card"><div class="emoji">🎉</div><h2>Feed complete!</h2><p>⭐ <b>${p.xp} XP</b> · 🔥 best streak saved · <b>${badge}</b></p>
+  <div class="row"><button type="button" class="small" id="dl">⬇ Download Word</button><button type="button" class="small" id="cpw">📋 Copy my work</button><button type="button" class="small" id="pr">🖨 Save as PDF</button></div>
+  <p class="muted">If Download does nothing, use Copy and paste into Word, or Save as PDF.</p>
+  <ol><li>Name it <b>${d.code}_[Class]_[Index number]</b>.</li><li>Teams → Assignments → <b>“${d.assignment}”</b>.</li><li>Attach your file${d.attach}. Tap <b>Turn in</b>.</li></ol>${d.extra?`<p>${d.extra}</p>`:""}<p><b>Due:</b> ${S.due}</p>
+  <details class="box"><summary>📄 View my work</summary><div class="sel" id="wb">${work()}</div></details></div>${back()}`;bindBack();
+  document.getElementById("dl").addEventListener("click",dl);document.getElementById("cpw").addEventListener("click",()=>{const el=document.getElementById("wb");copyT(el.innerText,el,"Copied! Paste into Word.")});
+  document.getElementById("pr").addEventListener("click",()=>{try{const w=open("","_blank");if(w){w.document.write(doc());w.document.close();setTimeout(()=>w.print(),300);return}}catch(e){}toast("Blocked here. Use Copy.",true)});
+ }
+}
+/* ---------- export ---------- */
+function work(){const d=PKGS[st.cur],p=P(),a=p.ans,B=(t,v)=>`<h3>${esc(t)}</h3><p>${esc(v||"(no answer)").replace(/\n/g,"<br>")}</p>`;
+ let b=`<h2>${d.code}: ${esc(d.title)}</h2><p>Class: ______ Index no.: ______ · XP: ${p.xp}</p>`;
+ d.cards.forEach((c,i)=>{const k="c"+i;
+  if(c.t==="poll"){b+=B(`${c.tag}: ${strip(c.h)}`,(a[k+"_label"]||"")+(a[k+"_why"]?" | Why: "+a[k+"_why"]:""))}
+  if(c.t==="reply")b+=B(`Reply to ${c.name}`,a[c.key]);
+  if(c.t==="slider")b+=B(c.h,Object.entries(a[c.key]||{}).map(([x,y])=>`${x}: ${y}/10`).join(", ")+" | "+(a[c.key+"_why"]||""));
+  if(c.t==="mission")b+=B(`${c.tag}: ${c.h}`,a[c.key]);
+  if(c.t==="check"){b+=B("Check yourself",a[c.key]);b+=`<p><b>Self-check ticked:</b> ${c.good.filter((_,j)=>(a.c_g||{})[j]).map(esc).join("; ")||"none"}</p>`}
+  if(c.t==="reflect")c.q.forEach((q,j)=>b+=B("Reflect: "+q,a["ref"+j]))});
+ return b}
+const doc=()=>`<html><head><meta charset="utf-8"></head><body style="font-family:Arial;line-height:1.5">${work()}</body></html>`;
+function dl(){try{const u=URL.createObjectURL(new Blob(["\ufeff"+doc()],{type:"application/msword"}));const a=document.createElement("a");a.href=u;a.download=PKGS[st.cur].code+"_my_work.doc";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);toast("Check Downloads. No file? Tap Copy.")}catch(e){toast("Blocked here. Use Copy.",true)}}
+render();
+</script>
 </body>
 </html>
